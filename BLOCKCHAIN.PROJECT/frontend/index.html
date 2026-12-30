@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IRT — Innovation Reward Token | BGI Innovation Cell</title>
+  <meta name="description" content="Educational ERC-20 testnet prototype demonstrating transparent token distribution, verifiable balances, delegated reviewer allowances, and prototype credit awards." />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb-violet" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb-cyan" aria-hidden="true"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#showcase" class="brand" data-nav="showcase">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none">
+            <rect x="2" y="2" width="32" height="32" rx="10" stroke="url(#brandGrad)" stroke-width="2" fill="rgba(17,21,32,0.9)" />
+            <path d="M18 8L26 14V22L18 28L10 22V14L18 8Z" stroke="#22d3ee" stroke-width="1.8" fill="rgba(139,92,246,0.22)" />
+            <circle cx="18" cy="18" r="3.5" fill="#22d3ee" />
+            <defs>
+              <linearGradient id="brandGrad" x1="2" y1="2" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#8b5cf6" />
+                <stop offset="1" stop-color="#22d3ee" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>IRT Portal</strong>
+          <small>Innovation Reward Token</small>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Primary navigation">
+        <a href="#showcase" class="nav-link active" data-nav="showcase">Project Cards</a>
+        <a href="#award" class="nav-link" data-nav="award">Credit Award</a>
+        <a href="#wallet" class="nav-link" data-nav="wallet">Wallet</a>
+        <a href="#allowance" class="nav-link" data-nav="allowance">Reviewer Allowance</a>
+        <a href="#receipts" class="nav-link" data-nav="receipts">Receipts <span id="receipt-count" class="pill-count">0</span></a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" id="network-badge" class="network-chip network-disconnected" title="Current network status">
+          <span class="status-dot"></span>
+          <span id="network-label">Not connected</span>
+        </button>
+        <button type="button" id="connect-btn" class="btn btn-primary btn-sm">Connect MetaMask</button>
+        <button type="button" id="disconnect-btn" class="btn btn-ghost btn-sm hidden">Disconnect</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Persistent Status / Alert Banner -->
+    <div id="global-alert" class="alert-banner hidden" role="status" aria-live="polite">
+      <div class="alert-body">
+        <strong id="global-alert-title">Status</strong>
+        <p id="global-alert-message"></p>
+      </div>
+      <div class="alert-actions">
+        <button type="button" id="switch-local-btn" class="btn btn-outline btn-xs hidden">Switch to Hardhat (31337)</button>
+        <button type="button" id="switch-sepolia-btn" class="btn btn-outline btn-xs hidden">Switch to Sepolia (11155111)</button>
+        <button type="button" id="dismiss-alert-btn" class="btn btn-ghost btn-xs" aria-label="Dismiss notification">✕</button>
+      </div>
+    </div>
+
+    <!-- Hero & Live Credit Indicator -->
+    <section class="hero-panel">
+      <div class="hero-copy">
+        <span class="eyebrow">CSA - E • BGI Indore • Testnet Prototype</span>
+        <h1>Traceable Innovation Credits, <span class="gradient-text">Built On-Chain</span></h1>
+        <p class="hero-subtitle">
+          A fixed-supply <strong>ERC-20</strong> prototype (<code>1,000,000 IRT</code>) illustrating transparent reward distribution, verifiable balances, and limited delegated spending for reviewers.
+        </p>
+        <div class="hero-cta">
+          <a href="#award" class="btn btn-primary" data-nav="award">Open Award Console</a>
+          <a href="#wallet" class="btn btn-outline" data-nav="wallet">Inspect Contract</a>
+        </div>
+        <p class="disclaimer-line">
+          Educational test-only prototype. No personal data, no real money, and no claims of offline verification, identity, attendance, ownership, or rankings. Activity labels are interface-only.
+        </p>
+      </div>
+
+      <aside class="credit-indicator-card" aria-label="Live credit indicator">
+        <div class="indicator-header">
+          <span>Connected Credit Balance</span>
+          <span id="indicator-status" class="badge badge-muted">Offline</span>
+        </div>
+        <div class="indicator-value">
+          <span id="hero-balance">—</span>
+          <small id="hero-symbol">IRT</small>
+        </div>
+        <div class="indicator-bar-track" aria-hidden="true">
+          <div id="hero-balance-bar" class="indicator-bar-fill" style="width: 0%;"></div>
+        </div>
+        <div class="indicator-meta">
+          <div>
+            <span class="meta-label">Account</span>
+            <span id="hero-address" class="mono meta-val">Not connected</span>
+          </div>
+          <div>
+            <span class="meta-label">Contract</span>
+            <span id="hero-contract" class="mono meta-val">Unconfigured</span>
+          </div>
+        </div>
+        <div class="indicator-footer">
+          <span>Total Fixed Supply: <strong id="hero-supply">1,000,000 IRT</strong></span>
+          <button type="button" id="refresh-state-btn" class="btn btn-ghost btn-xs" disabled>↻ Refresh</button>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Live Transaction Feedback Strip -->
+    <section id="tx-feedback" class="tx-banner hidden" aria-live="polite">
+      <div class="tx-banner-head">
+        <span id="tx-state-badge" class="badge badge-pending">PENDING</span>
+        <strong id="tx-feedback-title">Processing transaction…</strong>
+        <button type="button" id="tx-feedback-close" class="btn btn-ghost btn-xs" aria-label="Close feedback">✕</button>
+      </div>
+      <p id="tx-feedback-detail" class="tx-detail"></p>
+      <div id="tx-feedback-meta" class="tx-meta-grid hidden"></div>
+    </section>
+
+    <!-- SECTION 1: PROJECT CARDS (Innovation Showcase) -->
+    <section id="showcase" class="app-section">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">01 • Innovation Showcase</span>
+          <h2>Fictional Prototype Gallery</h2>
+          <p class="section-desc">
+            Select a demonstration card below to preview and dispatch a testnet credit award. Labels are strictly illustrative and do not imply ownership, IP rights, or actual rankings.
+          </p>
+        </div>
+      </div>
+
+      <div id="prototype-grid" class="card-grid card-grid-3">
+        <!-- Populated by app.js -->
+      </div>
+    </section>
+
+    <!-- SECTION 2: CREDIT AWARD (Group-Specific Feature) -->
+    <section id="award" class="app-section">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">02 • Group-Specific Feature</span>
+          <h2>Credit Award Console</h2>
+          <p class="section-desc">
+            Choose a prototype card, preview recipient balance changes and gas estimate, then explicitly confirm or cancel before any wallet signature is requested.
+          </p>
+        </div>
+      </div>
+
+      <div class="panel-grid panel-grid-2">
+        <form id="award-form" class="glass-panel" novalidate>
+          <div class="panel-title-row">
+            <h3>Configure Prototype Award</h3>
+            <span class="badge badge-violet">Interface Label Only</span>
+          </div>
+
+          <div class="form-group">
+            <label for="award-prototype">Selected Prototype Card</label>
+            <select id="award-prototype" required></select>
+          </div>
+
+          <div class="form-group">
+            <label for="award-mode">Authorization Mode</label>
+            <select id="award-mode">
+              <option value="direct">Coordinator Direct Transfer (transfer)</option>
+              <option value="delegated">Reviewer Delegated Transfer (transferFrom)</option>
+            </select>
+            <small class="field-hint">Use Direct if spending from your own balance; use Delegated if spending under an owner's approved allowance.</small>
+          </div>
+
+          <div id="award-owner-group" class="form-group hidden">
+            <label for="award-owner">Treasury / Owner Address (From)</label>
+            <input type="text" id="award-owner" class="mono" placeholder="0x..." spellcheck="false" autocomplete="off" />
+            <small class="field-hint">The wallet that approved your reviewer allowance.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="award-recipient">Recipient Wallet Address (To)</label>
+            <div class="input-with-action">
+              <input type="text" id="award-recipient" class="mono" placeholder="0x..." spellcheck="false" autocomplete="off" required />
+              <button type="button" class="btn btn-ghost btn-xs fill-self-btn" data-target="award-recipient">Use Mine</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="award-amount">Award Amount (IRT)</label>
+            <div class="input-with-presets">
+              <input type="text" id="award-amount" inputmode="decimal" value="10" placeholder="10" required />
+              <div class="preset-group">
+                <button type="button" class="preset-btn" data-target="award-amount" data-val="10">10</button>
+                <button type="button" class="preset-btn" data-target="award-amount" data-val="25">25</button>
+                <button type="button" class="preset-btn" data-target="award-amount" data-val="50">50</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="award-form-error" class="form-error hidden" role="alert"></div>
+
+          <div class="button-row">
+            <button type="submit" id="preview-award-btn" class="btn btn-primary">Preview Award</button>
+            <button type="button" id="reset-award-btn" class="btn btn-ghost">Reset</button>
+          </div>
+        </form>
+
+        <!-- Transparent Award Preview Card -->
+        <div class="glass-panel preview-panel" id="award-preview-panel">
+          <div class="panel-title-row">
+            <h3>Transaction Preview & Confirmation</h3>
+            <span id="preview-status-badge" class="badge badge-muted">Awaiting Input</span>
+          </div>
+
+          <div id="award-preview-empty" class="empty-state">
+            <div class="empty-icon" aria-hidden="true">◈</div>
+            <p>Select a prototype, enter a recipient address and amount, and click <strong>Preview Award</strong> to inspect live before/after balances before signing.</p>
+          </div>
+
+          <div id="award-preview-content" class="hidden">
+            <div class="preview-highlight">
+              <span class="meta-label">Prototype Label (UI-only)</span>
+              <strong id="prev-proto-name">—</strong>
+              <span id="prev-proto-track" class="badge badge-cyan">—</span>
+            </div>
+
+            <dl class="kv-list">
+              <div><dt>Method</dt><dd id="prev-method" class="mono">—</dd></div>
+              <div><dt>From Wallet</dt><dd id="prev-from" class="mono">—</dd></div>
+              <div><dt>Recipient Wallet</dt><dd id="prev-to" class="mono">—</dd></div>
+              <div><dt>Award Amount</dt><dd id="prev-amount" class="highlight-cyan">—</dd></div>
+              <div><dt>Recipient Before</dt><dd id="prev-bal-before" class="mono">—</dd></div>
+              <div><dt>Recipient After</dt><dd id="prev-bal-after" class="mono highlight-violet">—</dd></div>
+              <div id="prev-allowance-row" class="hidden"><dt>Remaining Allowance</dt><dd id="prev-allowance" class="mono">—</dd></div>
+              <div><dt>Estimated Gas</dt><dd id="prev-gas" class="mono">—</dd></div>
+            </dl>
+
+            <div class="button-row preview-actions">
+              <button type="button" id="confirm-award-btn" class="btn btn-primary">Confirm & Sign Award</button>
+              <button type="button" id="cancel-award-btn" class="btn btn-danger-outline">Cancel Award</button>
+            </div>
+            <p class="tiny-note">Cancelling logs no on-chain transaction and leaves all balances and allowances unchanged.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: WALLET (Token Dashboard & Direct Transfer) -->
+    <section id="wallet" class="app-section">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">03 • Wallet & Contract Dashboard</span>
+          <h2>On-Chain Token State & Direct Transfer</h2>
+          <p class="section-desc">
+            Every value below is read directly from the deployed <code>InnovationRewardToken</code> contract on the active network.
+          </p>
+        </div>
+      </div>
+
+      <!-- Contract Metadata KPI Row -->
+      <div class="card-grid card-grid-4 kpi-row">
+        <div class="stat-card">
+          <span class="stat-label">Token Name</span>
+          <strong id="meta-name" class="stat-value">—</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Symbol</span>
+          <strong id="meta-symbol" class="stat-value highlight-cyan">—</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Total Fixed Supply</span>
+          <strong id="meta-supply" class="stat-value">—</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Decimals</span>
+          <strong id="meta-decimals" class="stat-value highlight-violet">—</strong>
+        </div>
+      </div>
+
+      <div class="panel-grid panel-grid-2">
+        <!-- Direct Transfer -->
+        <form id="transfer-form" class="glass-panel" novalidate>
+          <div class="panel-title-row">
+            <h3>Direct Token Transfer</h3>
+            <span class="badge badge-cyan">transfer()</span>
+          </div>
+
+          <div class="form-group">
+            <label for="transfer-to">Destination Address</label>
+            <input type="text" id="transfer-to" class="mono" placeholder="0x..." spellcheck="false" autocomplete="off" required />
+          </div>
+
+          <div class="form-group">
+            <label for="transfer-amount">Amount (IRT)</label>
+            <div class="input-with-presets">
+              <input type="text" id="transfer-amount" inputmode="decimal" placeholder="100" required />
+              <div class="preset-group">
+                <button type="button" class="preset-btn" data-target="transfer-amount" data-val="10">10</button>
+                <button type="button" class="preset-btn" data-target="transfer-amount" data-val="50">50</button>
+                <button type="button" class="preset-btn" data-target="transfer-amount" data-val="100">100</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="transfer-error" class="form-error hidden" role="alert"></div>
+
+          <button type="submit" id="transfer-submit-btn" class="btn btn-primary btn-block">Send IRT Tokens</button>
+        </form>
+
+        <!-- Balance Lookup & Contract Info -->
+        <div class="glass-panel stack-panel">
+          <form id="lookup-balance-form" novalidate>
+            <div class="panel-title-row">
+              <h3>Balance Lookup</h3>
+              <span class="badge badge-muted">balanceOf()</span>
+            </div>
+            <div class="form-group">
+              <label for="lookup-address">Any Wallet Address</label>
+              <div class="input-with-action">
+                <input type="text" id="lookup-address" class="mono" placeholder="0x..." spellcheck="false" autocomplete="off" required />
+                <button type="button" class="btn btn-ghost btn-xs fill-self-btn" data-target="lookup-address">Use Mine</button>
+              </div>
+            </div>
+            <div id="lookup-balance-error" class="form-error hidden" role="alert"></div>
+            <div class="inline-result-row">
+              <button type="submit" class="btn btn-outline">Check Balance</button>
+              <div class="result-pill">
+                <span class="meta-label">Result</span>
+                <strong id="lookup-balance-result" class="mono">—</strong>
+              </div>
+            </div>
+          </form>
+
+          <hr class="divider" />
+
+          <div class="contract-info-box">
+            <div class="panel-title-row">
+              <h4>Active Contract Configuration</h4>
+              <span id="contract-code-status" class="badge badge-muted">Unchecked</span>
+            </div>
+            <dl class="kv-list kv-compact">
+              <div><dt>Active Address</dt><dd id="active-contract-addr" class="mono">—</dd></div>
+              <div><dt>Chain ID</dt><dd id="active-chain-id" class="mono">—</dd></div>
+              <div><dt>Explorer</dt><dd id="active-explorer-link">—</dd></div>
+            </dl>
+            <details class="advanced-details">
+              <summary>Override contract address for local testing</summary>
+              <div class="override-row">
+                <input type="text" id="override-contract-input" class="mono" placeholder="0x... (optional override)" spellcheck="false" />
+                <button type="button" id="apply-override-btn" class="btn btn-outline btn-xs">Apply</button>
+                <button type="button" id="clear-override-btn" class="btn btn-ghost btn-xs">Reset</button>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: REVIEWER ALLOWANCE (Delegated Spending) -->
+    <section id="allowance" class="app-section">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">04 • Reviewer Allowance</span>
+          <h2>Limited Delegated Spending Controls</h2>
+          <p class="section-desc">
+            A coordinator (owner) can grant a reviewer a strict spending cap without exposing unlimited access, inspect remaining allowance, or revoke it back to zero at any time.
+          </p>
+        </div>
+      </div>
+
+      <div class="panel-grid panel-grid-2">
+        <!-- Approve & Revoke -->
+        <div class="glass-panel stack-panel">
+          <form id="approve-form" novalidate>
+            <div class="panel-title-row">
+              <h3>Grant Reviewer Allowance</h3>
+              <span class="badge badge-violet">approve()</span>
+            </div>
+            <div class="form-group">
+              <label for="approve-spender">Reviewer / Spender Address</label>
+              <input type="text" id="approve-spender" class="mono" placeholder="0x..." spellcheck="false" autocomplete="off" required />
+            </div>
+            <div class="form-group">
+              <label for="approve-amount">Allowance Cap (IRT)</label>
+              <div class="input-with-presets">
+                <input type="text" id="approve-amount" inputmode="decimal" placeholder="50" required />
+                <div class="preset-group">
+                  <button type="button" class="preset-btn" data-target="approve-amount" data-val="20">20</button>
+                  <button type="button" class="preset-btn" data-target="approve-amount" data-val="50">50</button>
+                  <button type="button" class="preset-btn" data-target="approve-amount" data-val="100">100</button>
+                </div>
+              </div>
+            </div>
+            <div id="approve-error" class="form-error hidden" role="alert"></div>
+            <div class="button-row">
+              <button type="submit" id="approve-submit-btn" class="btn btn-primary">Approve Allowance</button>
+              <button type="button" id="revoke-btn" class="btn btn-danger-outline">Revoke (Set to 0)</button>
+            </div>
+          </form>
+
+          <hr class="divider" />
+
+          <!-- Allowance Lookup -->
+          <form id="allowance-lookup-form" novalidate>
+            <div class="panel-title-row">
+              <h3>Allowance Lookup</h3>
+              <span class="badge badge-muted">allowance()</span>
+            </div>
+            <div class="form-group">
+              <label for="allow-owner">Owner (Treasury) Address</label>
+              <div class="input-with-action">
+                <input type="text" id="allow-owner" class="mono" placeholder="0x..." spellcheck="false" autocomplete="off" required />
+                <button type="button" class="btn btn-ghost btn-xs fill-self-btn" data-target="allow-owner">Use Mine</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="allow-spender">Spender (Reviewer) Address</label>
+              <div class="input-with-action">
+                <input type="text" id="allow-spender" class="mono" placeholder="0x..." spellcheck="false" autocomplete="off" required />
+                <button type="button" class="btn btn-ghost btn-xs fill-self-btn" data-target="allow-spender">Use Mine</button>
+              </div>
+            </div>
+            <div id="allow-lookup-error" class="form-error hidden" role="alert"></div>
+            <div class="inline-result-row">
+              <button type="submit" class="btn btn-outline">Check Allowance</button>
+              <div class="result-pill">
+                <span class="meta-label">Approved</span>
+                <strong id="allow-lookup-result" class="mono highlight-cyan">—</strong>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Delegated Transfer (transferFrom) -->
+        <form id="transfer-from-form" class="glass-panel" novalidate>
+          <div class="panel-title-row">
+            <h3>Delegated Transfer</h3>
+            <span class="badge badge-cyan">transferFrom()</span>
+          </div>
+          <p class="panel-note">
+            Execute using the <strong>connected reviewer wallet</strong>. The transaction only succeeds if the owner has approved at least the requested amount and holds enough IRT.
+          </p>
+
+          <div class="form-group">
+            <label for="tf-from">Owner (Treasury) Address</label>
+            <input type="text" id="tf-from" class="mono" placeholder="0x..." spellcheck="false" autocomplete="off" required />
+          </div>
+
+          <div class="form-group">
+            <label for="tf-to">Recipient Address</label>
+            <input type="text" id="tf-to" class="mono" placeholder="0x..." spellcheck="false" autocomplete="off" required />
+          </div>
+
+          <div class="form-group">
+            <label for="tf-amount">Amount to Send (IRT)</label>
+            <div class="input-with-presets">
+              <input type="text" id="tf-amount" inputmode="decimal" placeholder="30" required />
+              <div class="preset-group">
+                <button type="button" class="preset-btn" data-target="tf-amount" data-val="10">10</button>
+                <button type="button" class="preset-btn" data-target="tf-amount" data-val="21">21</button>
+                <button type="button" class="preset-btn" data-target="tf-amount" data-val="30">30</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="tf-error" class="form-error hidden" role="alert"></div>
+
+          <button type="submit" id="tf-submit-btn" class="btn btn-primary btn-block">Execute Delegated Transfer</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- SECTION 5: RECEIPTS -->
+    <section id="receipts" class="app-section">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">05 • Verified Receipts</span>
+          <h2>Transaction History & Award Receipts</h2>
+          <p class="section-desc">
+            Inspect authentic transaction hashes, block numbers, gas estimates, actual fees, and before/after balances captured in this browser.
+          </p>
+        </div>
+        <div class="receipt-controls">
+          <div class="filter-pills" role="group" aria-label="Filter receipts">
+            <button type="button" class="filter-btn active" data-filter="all">All</button>
+            <button type="button" class="filter-btn" data-filter="award">Awards</button>
+            <button type="button" class="filter-btn" data-filter="transfer">Transfers</button>
+            <button type="button" class="filter-btn" data-filter="approval">Approvals</button>
+            <button type="button" class="filter-btn" data-filter="failed">Rejected / Cancelled</button>
+          </div>
+          <button type="button" id="clear-receipts-btn" class="btn btn-ghost btn-xs">Clear Local Log</button>
+        </div>
+      </div>
+
+      <div id="receipts-container" class="receipts-list">
+        <!-- Populated by app.js -->
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Innovation Reward Token (IRT)</strong>
+        <p>CSA - E Student Prototype • Blockchain Centre of Excellence, Bansal Group of Institutes, Indore</p>
+      </div>
+      <div class="footer-note">
+        <span>Solidity 0.8.20 • OpenZeppelin 5.2.0 • ethers.js 6.13.5</span>
+        <span>Testnet only — no real-world value or personal data collected.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Local vendored ethers.js v6.13.5 (works offline & on Vercel) -->
+  <script src="./vendor/ethers.umd.min.js"></script>
+  <!-- Public contract ABI & deployed addresses per chain ID -->
+  <script src="./js/contract-config.js"></script>
+  <!-- Application logic -->
+  <script src="./js/app.js"></script>
+</body>
+</html>
